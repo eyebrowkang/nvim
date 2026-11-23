@@ -117,8 +117,10 @@ tmux info | rg 'Ms:'
 本地 macOS 继续由 Neovim 自动选择 `pbcopy` / `pbpaste`。
 
 Herdr 会把 pane 发出的 OSC 52 写入请求交给前台客户端。先 SSH 再运行 Herdr 时，
-A 的终端要允许 OSC 52 写入。若 Herdr 已有的 pane 没有继承 SSH 变量，
-可在该 pane 内单次指定后端：
+A 的终端要允许 OSC 52 写入。Herdr 的 pane 继承 server 启动时的环境。
+通过 SSH 接入从本地启动的 server 时，pane 仍可能没有 SSH 变量。
+SSH 登录后，在进入 Herdr 前用 `herdr --session ssh` 创建专供 SSH 使用的命名会话，
+让其中的 pane 继承 SSH 变量。现有 pane 也可在启动 Neovim 时单次指定后端：
 
 ```sh
 nvim --cmd 'let g:clipboard = "osc52"'
@@ -140,11 +142,16 @@ Herdr 0.9.5 的 pane 不应答 OSC 52 读取请求，`<leader>p` 可能等待超
 第一条输出 `pbcopy`、`tmux` 或 `OSC 52`，分别表示使用当前 Mac 的系统工具、
 tmux 后端或终端剪贴板协议。第二条默认显示 `clipboard=`，普通寄存器与系统剪贴板独立。
 
-确认后端后，再检查 tmux 的 `set-clipboard`、客户端能力和 A 的终端设置。
+SSH + Herdr 中若仍显示 `pbcopy`，用 `:echo $MYVIMRC` 确认加载了哪份配置，
+再用 `:echo !empty($SSH_CONNECTION) || !empty($SSH_CLIENT) || !empty($SSH_TTY)`
+检查当前进程能否识别 SSH。输出 `0` 时可用第 5 节的独立会话或启动参数。
+
+确认后端后，再检查终端的 OSC 52 写入权限。使用 tmux 时也检查 `set-clipboard` 和客户端能力。
 有多层 tmux 时，每一层都需要正确处理剪贴板序列；不能只检查最里面一层。
 
 - 本地帮助：`:help clipboard-tool`、`:help g:clipboard`、`:help clipboard-osc52`。
 - [Neovim 剪贴板后端说明](https://neovim.io/doc/user/provider/#clipboard-tool)。
+- [Herdr 持久会话与远程接入](https://herdr.dev/tui/docs/persistence-remote/)。
 - [Herdr 0.9.5 的 pane 剪贴板行为](https://github.com/herdrdev/herdr/blob/v0.9.5/crates/ghostty-vt/src/lib.rs#L4649-L4668)。
 - [tmux 剪贴板原理与终端配置](https://github.com/tmux/tmux/wiki/Clipboard)。
 - [tmux 3.5a 手册源码](https://github.com/tmux/tmux/blob/3.5a/tmux.1)：
