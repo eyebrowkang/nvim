@@ -1,4 +1,4 @@
-# SSH、tmux 与系统剪贴板
+# SSH、tmux、Herdr 与系统剪贴板
 
 从 Mac A 通过 SSH 登录远端 B，在 B 的 tmux 内用 Neovim 按 `<leader>y`，
 可以直接把文字复制到 A 的系统剪贴板。关键是让 Neovim 使用 tmux 后端，
@@ -48,11 +48,12 @@ Neovim 自动探测剪贴板后端时，相关优先级如下，省略其他平�
 而在 Mac B 上，`pbcopy` 优先于 tmux：即使通过 SSH 登录并进入 tmux，
 Neovim 仍会调用 B 的 `pbcopy`，写入 B 的系统剪贴板。
 
-SSH 登录不会自动让 Neovim 改选后端。要把内容传回 A，需要显式覆盖选择。
+Neovim 自身的探测不区分 SSH 和本地会话。本仓库在 tmux 外的 SSH 会话中
+显式选择 OSC 52，见第 5 节。
 
 ## 3. tmux 内统一使用 tmux 后端
 
-本仓库默认保留自动探测。需要上述行为时，在
+本仓库在 tmux 中默认保留自动探测。需要上述行为时，在
 [options.lua](../lua/config/options.lua) 第 5 节加入：
 
 ```lua
@@ -108,19 +109,23 @@ tmux info | rg 'Ms:'
 
 这条路径由 tmux 自己处理剪贴板序列，不需要开启 `allow-passthrough`。
 
-## 5. 没有 tmux，以及反向粘贴
+## 5. SSH 与 Herdr
 
-B 没有运行 tmux 时，可以让 Neovim 直接发送 OSC 52，仍由 A 的终端处理：
+[options.lua](../lua/config/options.lua) 第 5 节在存在 `SSH_CONNECTION`、
+`SSH_CLIENT` 或 `SSH_TTY` 且没有 `TMUX` 时，选择 Neovim 内置的 OSC 52 后端。
+直接 SSH 和先 SSH 再进入 Herdr 的 pane 都适用，前提是 Neovim 进程继承了 SSH 变量。
+本地 macOS 继续由 Neovim 自动选择 `pbcopy` / `pbpaste`。
 
-```lua
--- 远程会话直接请求客户端终端访问剪贴板，跳过 pbcopy 等自动探测。
-vim.g.clipboard = "osc52"
+Herdr 会把 pane 发出的 OSC 52 写入请求交给前台客户端。先 SSH 再运行 Herdr 时，
+A 的终端要允许 OSC 52 写入。若 Herdr 已有的 pane 没有继承 SSH 变量，
+可在该 pane 内单次指定后端：
+
+```sh
+nvim --cmd 'let g:clipboard = "osc52"'
 ```
 
-此设置也会把粘贴后端切到 OSC 52。终端允许写入剪贴板，不代表允许读取，
-所以 `<leader>y` 成功不保证 `<leader>p` 能读到 A 的最新剪贴板。
-tmux 后端的读取也依赖其版本和终端响应，不能视为双向实时同步。
-从 A 向远端粘贴时，通常直接用 A 终端的 `⌘V` 即可。
+Herdr 0.9.5 的 pane 不应答 OSC 52 读取请求，`<leader>p` 可能等待超时。
+从 A 向远端粘贴时，在 Neovim 插入模式使用 A 终端的 `⌘V`。
 
 ## 6. 排查顺序与参考
 
@@ -132,15 +137,15 @@ tmux 后端的读取也依赖其版本和终端响应，不能视为双向实时
 :checkhealth vim.provider
 ```
 
-第一条若输出 `pbcopy`，说明仍在使用当前 Mac 的系统剪贴板；输出 `tmux`
-才是本文的 tmux 链路。第二条在本仓库默认应显示 `clipboard=`；它为空不代表
-剪贴板不可用，只表示普通寄存器没有自动联动系统剪贴板。
+第一条输出 `pbcopy`、`tmux` 或 `OSC 52`，分别表示使用当前 Mac 的系统工具、
+tmux 后端或终端剪贴板协议。第二条默认显示 `clipboard=`，普通寄存器与系统剪贴板独立。
 
 确认后端后，再检查 tmux 的 `set-clipboard`、客户端能力和 A 的终端设置。
 有多层 tmux 时，每一层都需要正确处理剪贴板序列；不能只检查最里面一层。
 
 - 本地帮助：`:help clipboard-tool`、`:help g:clipboard`、`:help clipboard-osc52`。
 - [Neovim 剪贴板后端说明](https://neovim.io/doc/user/provider/#clipboard-tool)。
+- [Herdr 0.9.5 的 pane 剪贴板行为](https://github.com/herdrdev/herdr/blob/v0.9.5/crates/ghostty-vt/src/lib.rs#L4649-L4668)。
 - [tmux 剪贴板原理与终端配置](https://github.com/tmux/tmux/wiki/Clipboard)。
 - [tmux 3.5a 手册源码](https://github.com/tmux/tmux/blob/3.5a/tmux.1)：
   查找 `load-buffer` 的 `-w` 参数。

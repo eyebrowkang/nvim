@@ -76,11 +76,16 @@ opt.incsearch = true -- 边输入边高亮预览第一个匹配（Neovim 默认�
 --   "+yy  复制当前行到系统剪贴板   "+P   粘贴到光标前
 -- （"+ 是系统剪贴板；"* 在 X11 上是鼠标中键的主选区，其他平台等同于 "+）
 --
--- "+ 可用与否取决于系统上有没有剪贴板工具，Neovim 启动时按优先级自动探测：
---   macOS       pbcopy / pbpaste，系统自带，开箱即用
---   Linux       Wayland 装 wl-clipboard；X11 装 xsel 或 xclip
---   SSH / 远程  终端支持 OSC 52 即可（Ghostty、kitty、WezTerm 等都支持）
--- 探测顺序见 :help clipboard-tool，排查用 :checkhealth vim.provider。
+-- SSH 会话通过 OSC 52 写到客户端终端的剪贴板，覆盖远端 macOS 优先选用的 pbcopy。
+-- 本地和 tmux 保留自动探测，分别支持系统剪贴板和已有的 tmux 转发链路。
+-- 保留 --cmd 显式指定的后端，便于在持久会话中手动选择。详见 docs/clipboard-ssh.md。
+if
+  vim.g.clipboard == nil
+  and not vim.env.TMUX
+  and (vim.env.SSH_CONNECTION or vim.env.SSH_CLIENT or vim.env.SSH_TTY)
+then
+  vim.g.clipboard = "osc52"
+end
 
 opt.mouse = "a" -- 所有模式都启用鼠标（默认是 "nvi"，不含命令行模式）
 

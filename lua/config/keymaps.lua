@@ -76,9 +76,7 @@ map("n", "<leader>Y", '"+y$', opts("复制到行尾（系统剪贴板）"))
 map({ "n", "x" }, "<leader>p", '"+p', opts("粘贴系统剪贴板"))
 map({ "n", "x" }, "<leader>P", '"+P', opts("粘贴系统剪贴板到光标前"))
 
--- 注意：这组映射能不能用，取决于系统上装没装剪贴板工具
--- （macOS 自带 pbcopy；Linux 需要 wl-clipboard 或 xsel/xclip）。
--- 缺工具时按下去会报 clipboard provider 相关的错，用 :checkhealth vim.provider 排查。
+-- 后端由 options.lua 第 5 节和 Neovim 的自动探测决定，用 :checkhealth vim.provider 排查。
 
 -- ====================================================================
 -- 4. 内嵌提示开关
