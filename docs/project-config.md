@@ -194,9 +194,35 @@ vim.g.ansible_vault_config = {
 密码文件，改为 `password_files = "~/.config/ansible/my-project/vault-pass"` 即可；
 不要把密码或密码文件本身提交到仓库。
 
+### 例：工作区模板
+
+「这个项目里经常要一起打开的几个文件」由项目声明，`<leader>qw` 负责打开
+（实现在 [keymaps.lua](../lua/config/keymaps.lua) 第 6 节）：
+
+```lua
+-- <项目根目录>/.nvim.lua
+vim.g.workspace_templates = {
+  ["production inventory"] = { "inventory/production/*.yml" },
+}
+```
+
+- 表的键是模板名，值是 glob 列表。只有一个模板时 `<leader>qw` 直接打开，
+  多个时用 `vim.ui.select` 挑。
+- 相对路径以从 cwd 往上最近的、有 `.nvim.lua` 的目录为准，在子目录里启动
+  也能找到。
+- 文件只作为缓冲区打开（`:badd` 后 `:edit` 第一个），不分屏、不动参数列表。
+- 打开文件会让 persisted 开始记录，之后的工作现场交给目录会话
+  （`<leader>qs` 恢复）。
+- 这个表只存在于本次进程：`sessionoptions` 的 `globals` 只保存首字母大写
+  的全局变量，`workspace_templates` 不会写进会话文件。
+
 ### 要不要进 git
 
-进 —— 项目级配置本来就该团队共享。但要知道两件事：
+看项目。要知道这几件事：
+
+- 本机的全局 gitignore（`core.excludesfile`）默认忽略 `.nvim.lua`，免得个人
+  习惯误进别人的仓库。确定要共享的项目用 `git add -f .nvim.lua` 提交一次，
+  之后的修改照常被跟踪。
 
 - **队友那边各自还要 `:trust` 一次**，而且文件一改，所有人都要重新信任。
   所以别把频繁变动的东西放进去。

@@ -107,3 +107,82 @@ end, opts("开关内嵌提示"))
 -- 菜单没开时交还给这里的映射。
 map("i", "<C-a>", "<C-o>^", opts("跳到行首"))
 map("i", "<C-e>", "<End>", opts("跳到行尾"))
+
+-- ====================================================================
+-- 6. 工作区模板
+-- ====================================================================
+-- 「工作区模板」= 一个项目里经常要一起打开的那几个文件。项目在自己的
+-- .nvim.lua 里只声明数据（名字 → glob 列表），这里负责打开：
+--
+--   vim.g.workspace_templates = {
+--     ["production inventory"] = { "inventory/production/*.yml" },
+--   }
+--
+-- 按 <leader>qw：只有一个模板就直接打开，多个就用 vim.ui.select 选
+-- （界面由 fzf-lua 接管，见 lua/plugins/fzf.lua）。
+--
+-- 分工：逻辑写在这里而不是各项目的 .nvim.lua 里，是为了项目文件只剩
+-- 一张表 —— 改起来不用读代码，:trust 时一眼看得完。
+-- 和会话的关系：模板负责「第一次把文件开起来」，打开文件会让 persisted
+-- 开始记录（lua/plugins/persisted.lua），之后的工作现场由会话负责。
+--
+-- 几个决定：
+--   * 相对路径以「从 cwd 往上最近的、有 .nvim.lua 的目录」为准，也就是
+--     声明模板的那个项目根，所以在子目录里启动 nvim 也能找到文件。
+--     找不到 .nvim.lua 时退回 cwd。
+--   * 用 globpath 而不是 glob(root .. pattern)：根目录本身的路径里如果
+--     有 [ ] * 这类字符，不会被误当成通配符。
+--   * 只作为缓冲区打开（barbar 标签），不分屏：:badd 把每个文件加进
+--     缓冲区列表（不读文件），再 :edit 第一个。
+--   * 不用 :args：它会先填参数列表、再读文件，而读文件正是 persisted
+--     懒加载的时机；persisted 加载时看到 argc() > 0，就当成「带文件名
+--     启动」而不记录会话，退出时这几个文件不会存进目录会话。
+--   * 已经打开、改了没存的缓冲区不受影响：hidden 默认开着，:edit 不会
+--     因为当前缓冲区有改动而报错。
+local function open_workspace_template(name, patterns)
+  local root = vim.fs.root(vim.fn.getcwd(), ".nvim.lua") or vim.fn.getcwd()
+
+  local files, seen = {}, {}
+  for _, pattern in ipairs(patterns) do
+    for _, path in ipairs(vim.fn.globpath(root, pattern, false, true)) do
+      if vim.fn.isdirectory(path) == 0 and not seen[path] then
+        seen[path] = true
+        table.insert(files, path)
+      end
+    end
+  end
+
+  if #files == 0 then
+    vim.notify(
+      ("工作区模板「%s」没有匹配到文件（根目录 %s）"):format(name, root),
+      vim.log.levels.WARN
+    )
+    return
+  end
+
+  for _, path in ipairs(files) do
+    vim.cmd("badd " .. vim.fn.fnameescape(path))
+  end
+  vim.cmd("edit " .. vim.fn.fnameescape(files[1]))
+end
+
+map("n", "<leader>qw", function()
+  local templates = vim.g.workspace_templates
+  if type(templates) ~= "table" or vim.tbl_isempty(templates) then
+    vim.notify("当前项目没有声明工作区模板（vim.g.workspace_templates）", vim.log.levels.INFO)
+    return
+  end
+
+  local names = vim.tbl_keys(templates)
+  table.sort(names)
+  if #names == 1 then
+    open_workspace_template(names[1], templates[names[1]])
+    return
+  end
+
+  vim.ui.select(names, { prompt = "工作区模板" }, function(choice)
+    if choice then
+      open_workspace_template(choice, templates[choice])
+    end
+  end)
+end, opts("打开工作区模板"))

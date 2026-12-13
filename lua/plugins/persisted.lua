@@ -13,6 +13,7 @@
 --   <leader>ql   恢复最近保存的那个会话（不限目录）
 --   <leader>qS   列出所有会话，挑一个恢复
 --   <leader>qd   本次退出不要保存（停止记录）
+--   （同组的 <leader>qw 是工作区模板，不属于本插件，见 lua/config/keymaps.lua 第 6 节）
 --
 -- 保存是自动的，退出 Neovim 时（VimLeavePre）写盘，不需要手动存。
 --

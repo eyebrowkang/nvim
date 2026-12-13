@@ -294,6 +294,7 @@ leader 键是**空格**。按下空格停顿一下，which-key 会把下一层�
 | `<leader>ql` | 恢复最近保存的那一个（不限目录） |
 | `<leader>qS` | 列出所有会话挑一个；选别的目录会连 cwd 一起切过去 |
 | `<leader>qd` | 本次退出不保存 |
+| `<leader>qw` | 打开当前项目 `.nvim.lua` 声明的工作区模板（一组常用文件，见 [project-config.md](docs/project-config.md#例工作区模板)） |
 
 保存是自动的（退出时写盘），恢复要手动按键 —— 启动照常停在起始页。
 **带文件名启动（`nvim a.lua`）时不记录会话**，这是插件的设计，
