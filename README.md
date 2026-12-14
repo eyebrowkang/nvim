@@ -11,7 +11,7 @@
 
 | 项 | 值 |
 | --- | --- |
-| Neovim | 0.12.4（最低 0.11：`vim.hl`、`winborder`、`vim.lsp.config`、`gr*` 内置映射） |
+| Neovim | 0.13.0（最低 0.11：`vim.hl`、`winborder`、`vim.lsp.config`、`gr*` 内置映射） |
 | 目标平台 | **macOS 与 Linux 通用**，不写平台专属配置 |
 | 当前主力环境 | macOS + Ghostty，Neovim 由 MacPorts 安装（`/opt/local`） |
 | 字体 | **需要 Nerd Font**，否则图标显示成豆腐块。终端里指定即可，Neovim 不管字体 |

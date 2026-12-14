@@ -638,11 +638,11 @@ vim.api.nvim_create_autocmd("LspAttach", {
       return
     end
     vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
-      buffer = args.buf,
+      buf = args.buf,
       callback = vim.lsp.buf.document_highlight,
     })
     vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
-      buffer = args.buf,
+      buf = args.buf,
       callback = vim.lsp.buf.clear_references,
     })
   end,
@@ -762,6 +762,8 @@ nvim --server /tmp/nvim.sock --remote-send ':luafile /tmp/dump.lua<CR>'
 | `vim.loop` | `vim.uv` | 0.10 |
 | `vim.lsp.buf_get_clients()` | `vim.lsp.get_clients()` | 0.10 |
 | `lspconfig.lua_ls.setup{}` | `vim.lsp.config()` + `vim.lsp.enable()` | 0.11 |
+| `vim.hl.on_yank()` | `vim.hl.hl_op()` | 0.13 |
+| autocmd API 的 `buffer` 键 | `buf`（0.12 已接受） | 0.13 |
 | `require("vim._extui")` | `require("vim._core.ui2")` | 0.12 |
 | ui2 `msg.msg.timeout` | `'messagesopt'` 的 `timeout:{n}` | 0.13 |
 

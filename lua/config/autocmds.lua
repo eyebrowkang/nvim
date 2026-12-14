@@ -22,8 +22,12 @@ autocmd("TextYankPost", {
   callback = function()
     -- higroup 指定用哪个高亮组来闪（IncSearch 是增量搜索的高亮，够醒目）。
     -- timeout 是持续毫秒数，150ms 大约是一眨眼，不会打断视线。
-    -- 另外 vim.hl.on_yank 默认不在宏回放时触发，批量执行宏不会满屏乱闪。
-    vim.hl.on_yank({ higroup = "IncSearch", timeout = 150 })
+    -- 宏回放时默认不触发（on_macro = false），批量执行宏不会满屏乱闪。
+    --
+    -- 0.13 把 vim.hl.on_yank 改名为 vim.hl.hl_op（旧名已弃用），参数相同；
+    -- 0.12 还没有 hl_op，所以缺失时回退到旧名，让两个版本都能用。
+    local hl_op = vim.hl.hl_op or vim.hl.on_yank
+    hl_op({ higroup = "IncSearch", timeout = 150 })
   end,
 })
 
@@ -120,19 +124,19 @@ autocmd("LspAttach", {
 
     -- 一个缓冲区可能挂两个服务器（Python 就是 basedpyright + ruff），
     -- 先清掉旧的，避免同一个事件注册两遍、请求发两份。
-    vim.api.nvim_clear_autocmds({ group = lsp_hl_cursor, buffer = args.buf })
+    vim.api.nvim_clear_autocmds({ group = lsp_hl_cursor, buf = args.buf })
 
     -- CursorHold 是「光标停住不动 updatetime 毫秒」，插入模式下对应 CursorHoldI。
     autocmd({ "CursorHold", "CursorHoldI" }, {
       group = lsp_hl_cursor,
-      buffer = args.buf,
+      buf = args.buf,
       callback = vim.lsp.buf.document_highlight,
     })
 
     -- 光标一动就把高亮清掉，否则它会一直留在原地，越积越多。
     autocmd({ "CursorMoved", "CursorMovedI" }, {
       group = lsp_hl_cursor,
-      buffer = args.buf,
+      buf = args.buf,
       callback = vim.lsp.buf.clear_references,
     })
   end,
@@ -146,7 +150,7 @@ autocmd("LspDetach", {
     -- 用带缓冲区号的这个，而不是 vim.lsp.buf.clear_references() ——
     -- 后者只作用于当前缓冲区，而断开的不一定是你正看着的那个。
     vim.lsp.util.buf_clear_references(args.buf)
-    vim.api.nvim_clear_autocmds({ group = lsp_hl_cursor, buffer = args.buf })
+    vim.api.nvim_clear_autocmds({ group = lsp_hl_cursor, buf = args.buf })
   end,
 })
 

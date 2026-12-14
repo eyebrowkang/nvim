@@ -312,7 +312,7 @@ nvim -S ~/a.vim       " 启动时直接复原
 ```
 
 写进去多少东西由 `sessionoptions` 决定，`:set sessionoptions?` 看当前值。
-0.12 的默认值是 `blank,buffers,curdir,folds,help,tabpages,winsize,terminal`。
+0.12 和 0.13 的默认值都是 `blank,buffers,curdir,folds,help,tabpages,winsize,terminal`。
 几个值得知道的值：
 
 | 值 | 含义 |

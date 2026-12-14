@@ -23,11 +23,11 @@ return {
     -- 和 lualine、alpha 是同一个理由。
     lazy = false,
 
-    -- 只跟随 1.x 大版本。
-    -- 和 lazy-lock.json 的分工：锁文件钉死的是「现在用的是哪个 commit」，
-    -- 这一行管的是「执行 :Lazy update 时允许更新到哪」——
-    -- 将来作者发 2.0 带破坏性改动，也不会在某次例行更新里悄悄卷进来。
-    version = "^1.0.0",
+    -- 没设 version：跟随默认分支，具体 commit 由 lazy-lock.json 钉死。
+    --   barbar 最后一个 tag 是 2024 年的 v1.9.1，之后的修复只进了默认分支，
+    --   其中包括 Neovim 0.13 删掉 BufModifiedSet 事件后的兼容修复 ——
+    --   锁在 tag 上，0.13 启动时 barbar 会直接报错。
+    --   代价是 :Lazy update 会拉到未发版的提交，更新后要看一眼变更。
 
     -- 这行必须写。barbar 默认会在自己加载时调一次 setup()，
     -- 而下面写了 opts，lazy.nvim 也会替我们调一次，不关掉就是白跑两遍。

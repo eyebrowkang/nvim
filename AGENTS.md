@@ -7,7 +7,7 @@
   Lua comments, and keymap `desc` values.
 - User instructions override this file. Record only durable repository rules.
 - Goal: every configuration choice has an explainable purpose and trade-off.
-- Develop and test on Neovim 0.12.x; keep macOS/Linux portability.
+- Develop and test on Neovim 0.13.x; keep macOS/Linux portability.
 - Install missing development dependencies in the current environment.
 
 ## Sources
