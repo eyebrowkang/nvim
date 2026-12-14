@@ -763,13 +763,17 @@ nvim --server /tmp/nvim.sock --remote-send ':luafile /tmp/dump.lua<CR>'
 | `vim.lsp.buf_get_clients()` | `vim.lsp.get_clients()` | 0.10 |
 | `lspconfig.lua_ls.setup{}` | `vim.lsp.config()` + `vim.lsp.enable()` | 0.11 |
 | `require("vim._extui")` | `require("vim._core.ui2")` | 0.12 |
+| ui2 `msg.msg.timeout` | `'messagesopt'` 的 `timeout:{n}` | 0.13 |
 
 曾用名通常还留着一个废弃别名，能跑，但会被 `:checkhealth vim.deprecated` 标出来，
 并且计划在未来版本移除。
 
-⚠ 最后那行是例外：`vim._extui` 是下划线开头的内部模块，没有废弃别名，直接就没了。
+⚠ 最后两行是例外：ui2 是下划线开头的内部模块，改名改键都没有废弃别名。
 照抄网上的 `require("vim._extui")` 会得到 `module not found`，
-所以本仓库把它包在 `pcall` 里（见 `lua/config/options.lua` 第 11 节）。
+所以本仓库把 `require` 包在 `pcall` 里；而 0.13 上旧的 `msg.msg.timeout`
+会让 `enable()` 直接报错（`pcall` 只包了 `require`，挡不住），0.12 的
+`'messagesopt'` 又不认 `timeout` 项，所以按版本分支设置
+（见 `lua/config/options.lua` 第 11 节）。
 
 ⚠ 插件自己的 API 改版没有这层保护，是直接删的。
 比如 mason-lspconfig v2 删掉了 `setup_handlers()`，照着旧教程写会直接报错。

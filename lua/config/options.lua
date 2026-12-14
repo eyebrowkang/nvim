@@ -266,7 +266,7 @@ opt.foldtext = ""
 -- 用 pcall 包着：万一将来模块又改名，这里静默跳过，而不是让整个配置在启动时崩掉。
 local ok_ui2, ui2 = pcall(require, "vim._core.ui2")
 if ok_ui2 then
-  ui2.enable({
+  local ui2_opts = {
     msg = {
       -- targets 决定「哪一类消息送到哪个窗口」。
       -- 写成一个字符串表示全部都送同一个地方（默认 "cmd"）；
@@ -287,17 +287,25 @@ if ok_ui2 then
         echomsg = "msg",
       },
 
-      msg = {
-        -- 一条浮窗消息停留多久（毫秒）。默认 4000。
-        timeout = 2500,
-
-        -- 没设 height：默认 0.5，即浮窗最高占屏幕一半，够长的消息才会撑到那么高。
-      },
-
-      -- 没设 cmd / dialog / pager 的 height：默认分别是 0.5 / 0.5 / 1（1 = 整屏）。
+      -- 没设 msg / dialog / pager 的 height：默认分别是 0.5 / 0.5 / 接近 1（整屏）。
       --   pager 给满屏是对的，:messages 和长消息就该一次看个够。
+      -- 没设 cmd 的 height：0.12 默认 0.5；0.13 起改由 'messagesopt' 的
+      --   maxheight:{n} 控制（默认 50%），两边默认一致，所以都不写。
     },
-  })
+  }
+
+  -- 一条浮窗消息停留多久（毫秒）。默认 4000，这里缩短到 2500。
+  -- 0.13 把它从 ui2.enable() 的 msg.msg.timeout 挪到了 'messagesopt' 的
+  -- timeout:{n} 项，旧键会让 enable() 直接报错；而 0.12 的 'messagesopt'
+  -- 不认 timeout 项，设了会报 E474。两边互不兼容，只能按版本分支。
+  -- 必须在 enable() 之前设：enable() 会读一次 'messagesopt' 作为初值。
+  if vim.fn.has("nvim-0.13") == 1 then
+    opt.messagesopt:append("timeout:2500")
+  else
+    ui2_opts.msg.msg = { timeout = 2500 }
+  end
+
+  ui2.enable(ui2_opts)
 end
 
 -- ====================================================================
