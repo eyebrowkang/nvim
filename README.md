@@ -81,6 +81,21 @@ sudo apt install ripgrep fzf build-essential python3-venv python3-pip
 :checkhealth blink.cmp         " 补全用的二进制下下来没有
 ```
 
+### 小内存机器编译 gitcommit 时 OOM
+
+如果内核日志显示被杀的 `cc1` 正在编译 `tree-sitter-gitcommit/src/parser.c`，
+即使串行安装，单个 GCC 进程也可能耗尽 4 GiB 内存。关闭其他正在安装解析器的
+Neovim 实例，在终端执行：
+
+```bash
+CFLAGS=-g0 nvim
+```
+
+这次启动会自动补装缺失的解析器。`-g0` 关闭调试信息，保留优化。
+用 `:TSLog` 确认 `gitcommit` 安装成功，再退出并正常启动。
+以后若更新该解析器时再次遇到 OOM，用同一命令启动后执行 `:TSUpdate gitcommit`。
+无需全局设置 `CFLAGS`，以免影响其他项目。
+
 ## 目录结构
 
 ```
