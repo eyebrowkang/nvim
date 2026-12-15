@@ -35,15 +35,19 @@ return {
     -- 插件官方文档明确写了「不支持懒加载」，所以不能给它加 event / cmd。
     lazy = false,
 
-    -- 每次插件更新后自动重新编译解析器。
+    -- 插件更新后用下方的串行命令更新版本不匹配的解析器。
     -- 解析器的版本必须和插件里记录的版本对得上，只更新插件不更新解析器会出错。
     build = ":TSUpdate",
 
     config = function()
-      -- 想要哪些语言就写在这里。改完这张表后执行 :TSUpdate 补装新增的。
+      local ts = require("nvim-treesitter")
+      -- 默认最多并发 100 个任务。串行编译耗时更长，但能降低小内存机器的峰值内存。
+      local max_jobs = 1
+
+      -- 每次启动异步补装缺失的解析器，改完列表后重启即可。
       -- 已经装过的会被跳过，不会重复编译。
       -- 完整可选列表见插件仓库的 SUPPORTED_LANGUAGES.md，或用 :TSInstall <Tab> 补全。
-      require("nvim-treesitter").install({
+      local installation = ts.install({
         -- 配置和脚本
         "bash",
         "lua",
@@ -55,7 +59,7 @@ return {
         -- 标记与数据格式
         -- 没有 jsonc：带注释的 json 用的就是 json 解析器（可以自己验证：
         -- :lua =vim.treesitter.language.get_lang("jsonc") 会打印 json）。
-        -- 写上去的话 :TSUpdate 每次都会警告 "skipping unsupported language"。
+        -- 写上去的话启动补装时会警告 "skipping unsupported language"。
         "markdown",
         "markdown_inline",
         "json",
@@ -86,6 +90,23 @@ return {
         "git_config",
         "gitcommit",
         "gitignore",
+      }, { max_jobs = max_jobs })
+
+      -- 原生 :TSUpdate 不传并发上限。保留按语言更新、补全和结果提示，
+      -- 让手动更新和 lazy.nvim 的构建钩子都等补装结束，避免两批编译重叠。
+      vim.api.nvim_create_user_command("TSUpdate", function(args)
+        installation:await(function()
+          ts.update(args.fargs, { max_jobs = max_jobs, summary = true })
+        end)
+      end, {
+        nargs = "*",
+        bar = true,
+        complete = function(prefix)
+          return vim.tbl_filter(function(lang)
+            return vim.startswith(lang, prefix)
+          end, ts.get_installed())
+        end,
+        desc = "串行更新已安装的语法解析器",
       })
 
       -- 装了解析器 ≠ 高亮就开了，这两件事在 main 分支上是分开的。
