@@ -19,11 +19,11 @@ return {
     -- VeryLazy 在项目级 .nvim.lua 执行后触发，因此 opts 仍能读取项目配置。
     event = "VeryLazy",
 
-    -- 仓库名无法可靠推导 Lua 模块名，显式指定才能由 lazy.nvim 调 setup()。
+    -- lazy.nvim 能从仓库名推导出这个模块名；仍显式写出，方便看清 opts 传给谁的 setup()。
     main = "ansible-vault",
 
     -- .nvim.lua 在懒加载插件的 setup() 前执行；项目可先设置这个全局变量。
-    -- 首次调用 Vault 命令时才读取它，因此凭据能随项目而变，密码本身仍放在仓库外。
+    -- VeryLazy 载入插件时读取它一次，因此凭据能随项目而变，密码本身仍放在仓库外。
     opts = function()
       return vim.g.ansible_vault_config or {}
     end,
