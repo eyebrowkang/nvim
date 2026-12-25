@@ -13,7 +13,7 @@ return {
     dev = true,
 
     -- 仅在本地仓库不存在、fallback 回远程时使用指定版本，避免日常使用跟随上游更新。
-    version = "v0.4.0",
+    version = "v0.5.0",
 
     -- 启动完成后载入，让插件文档进入 runtimepath，无需先执行 Vault 命令即可查询帮助。
     -- VeryLazy 在项目级 .nvim.lua 执行后触发，因此 opts 仍能读取项目配置。

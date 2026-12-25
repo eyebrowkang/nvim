@@ -1,6 +1,6 @@
 {
   "alpha-nvim": { "branch": "main", "commit": "764cb9e230ac64c22074085a89dfc2b59ef42ea0" },
-  "ansible-vault.nvim": { "branch": "main", "commit": "d3e8e4735c0dc6100747d959ff0a82e3c49bcf27" },
+  "ansible-vault.nvim": { "branch": "main", "commit": "d20319457c7f82f0b12e2ab6120118d5f4ca9457" },
   "barbar.nvim": { "branch": "master", "commit": "337ecfadb8bf005050990bf2f624dc4fc828dabd" },
   "blink.cmp": { "branch": "main", "commit": "78336bc89ee5365633bcf754d93df01678b5c08f" },
   "conform.nvim": { "branch": "master", "commit": "d016443b1275c990cb7b278777e1129ee403191f" },
