@@ -49,16 +49,28 @@ assert(actual == "yaml.ansible", "unexpected filetype: " .. tostring(actual))
 LUA
 ```
 
-Full-config smoke check from the repository root:
+Full-config smoke check from `~/.config/nvim`; loads every plugin, including
+lazy ones:
 
 ```bash
-nvim --headless -u NONE -l - <<'LUA'
-vim.opt.runtimepath:prepend(vim.fn.getcwd())
-dofile("init.lua")
-vim.cmd("qa")
+nvim --headless -u init.lua -l - <<'LUA'
+local errors = {}
+vim.notify = function(msg, level)
+  if level == vim.log.levels.ERROR then
+    table.insert(errors, msg)
+  end
+end
+local lazy = require("lazy")
+lazy.load({ plugins = vim.tbl_map(function(p) return p.name end, lazy.plugins()) })
+vim.wait(500)
+assert(#errors == 0, table.concat(errors, "\n"))
 LUA
 ```
 
+- Use `-u init.lua` for plugin checks. `-u NONE` clears `loadplugins`, so
+  lazy.nvim returns early and plugin specs are never tested.
+- Keep the `vim.notify` hook: lazy.nvim catches plugin `config` errors and only
+  notifies, so Neovim would otherwise exit 0.
 - Keep `-l -`: Lua errors then exit nonzero. `+lua ... +qa` may exit 0.
 - Use relevant `:checkhealth` targets from `README.md`. For fzf-lua, first
   invoke `<leader>ff`, then run `:checkhealth fzf_lua`.

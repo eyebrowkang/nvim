@@ -36,13 +36,19 @@ return {
     lazy = false,
 
     -- 插件更新后用下方的串行命令更新版本不匹配的解析器。
-    -- 解析器的版本必须和插件里记录的版本对得上，只更新插件不更新解析器会出错。
-    build = ":TSUpdate",
+    -- 解析器的版本必须和插件里记录的版本对得上：查询文件是指向插件目录的软链接，
+    -- 插件一更新就变新，解析器却要重新编译。两者错开时，查询会报
+    -- "Query error ... Impossible pattern"，vim 解析器过期时一按 : 就报错。
+    -- 带 ! 表示等编译完成。代价是这段时间 Neovim 不响应按键；不等的话，
+    -- 更新完插件就退出会中断编译，把错开的状态留到下次启动。
+    build = ":TSUpdate!",
 
     config = function()
       local ts = require("nvim-treesitter")
       -- 默认最多并发 100 个任务。串行编译耗时更长，但能降低小内存机器的峰值内存。
       local max_jobs = 1
+      -- :TSUpdate! 每个阶段最多等 10 分钟，避免下载卡住时永远不返回。
+      local wait_ms = 10 * 60 * 1000
 
       -- 每次启动异步补装缺失的解析器，改完列表后重启即可。
       -- 已经装过的会被跳过，不会重复编译。
@@ -94,12 +100,43 @@ return {
 
       -- 原生 :TSUpdate 不传并发上限。保留按语言更新、补全和结果提示，
       -- 让手动更新和 lazy.nvim 的构建钩子都等补装结束，避免两批编译重叠。
+      --   :TSUpdate   后台更新，不影响继续编辑
+      --   :TSUpdate!  等更新完成才返回，失败时报错；给上面的 build 用，
+      --               lazy.nvim 据此把构建标记为失败，不会悄悄留下旧解析器
       vim.api.nvim_create_user_command("TSUpdate", function(args)
-        installation:await(function()
-          ts.update(args.fargs, { max_jobs = max_jobs, summary = true })
+        local function update()
+          return ts.update(args.fargs, { max_jobs = max_jobs, summary = true })
+        end
+
+        if not args.bang then
+          installation:await(update)
+          return
+        end
+
+        -- 全新安装时没有旧解析器，不存在版本错开，留给上面的补装在后台完成，
+        -- 否则首次启动要卡到所有解析器编译完。
+        if #ts.get_installed() == 0 then
+          return
+        end
+
+        -- pwait 不抛错：补装失败不该挡住已有解析器的更新，原因可用 :TSLog 查看。
+        installation:pwait(wait_ms)
+        local ok, updated = update():pwait(wait_ms)
+        if not (ok and updated) then
+          error("解析器更新失败，原因见 :TSLog；解决后执行 :TSUpdate!", 0)
+        end
+
+        -- 已载入的旧解析器无法在当前进程里替换，查询却已经是新的，重启前仍会报错。
+        -- lazy.nvim 会收走构建命令的输出，延后一步才能显示在屏幕上。
+        vim.schedule(function()
+          vim.notify(
+            "解析器已和插件同步；若有更新，请重启 Neovim，重启前按 : 可能报错",
+            vim.log.levels.WARN
+          )
         end)
       end, {
         nargs = "*",
+        bang = true,
         bar = true,
         complete = function(prefix)
           return vim.tbl_filter(function(lang)
