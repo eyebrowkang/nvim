@@ -11,7 +11,7 @@
 
 | 项 | 值 |
 | --- | --- |
-| Neovim | 0.13.0（最低 0.11：`vim.hl`、`winborder`、`vim.lsp.config`、`gr*` 内置映射） |
+| Neovim | 0.13.0（最低 0.12：`nvim-treesitter` 的 `main` 分支要求） |
 | 目标平台 | **macOS 与 Linux 通用**，不写平台专属配置 |
 | 当前主力环境 | macOS + Ghostty，Neovim 由 MacPorts 安装（`/opt/local`） |
 | 字体 | **需要 Nerd Font**，否则图标显示成豆腐块。终端里指定即可，Neovim 不管字体 |
@@ -71,7 +71,8 @@ xcode-select --install                      # C 编译器
 
 # Debian / Ubuntu
 sudo apt install ripgrep fzf build-essential python3-venv python3-pip
-# lazygit 不在 apt 源里，从 github.com/jesseduffield/lazygit 的 release
+sudo apt install lazygit                    # Debian 13 起才有
+# apt 源里没有 lazygit 的旧系统，从 github.com/jesseduffield/lazygit 的 release
 # 下对应架构的 tar.gz，解出来的 lazygit 放进 PATH 即可。
 # tree-sitter CLI 要求 >= 0.26.1，apt 源里的版本通常过旧，
 # 从 github.com/tree-sitter/tree-sitter 的 release 下二进制放进 PATH。
