@@ -17,7 +17,7 @@
 --                       并自动对装好的调用 vim.lsp.enable()。
 --
 -- ⚠ 外部依赖：下面大部分服务器是 npm 包，需要先装 Node.js。
---     macOS: brew install node    Linux: 用 nvm 或发行版的包
+--     两个平台都用 nvm 装：nvm install --lts
 --   不需要 Node 的：lua_ls（独立二进制）、taplo、marksman、ruff。
 --   自查：:checkhealth mason      看装了什么：:Mason
 --

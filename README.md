@@ -51,24 +51,34 @@ mason 会把 [lua/plugins/lsp.lua](lua/plugins/lsp.lua) 里 `ensure_installed` �
 ```
 
 `ansible-lint` 会连 `ansible-core` 一起装进 mason 自己的虚拟环境，但 mason 只把
-`ansible-lint` 这一个命令链接出来。**`ansible` 命令还得单独装**（`pipx install ansible`
-或系统包管理器），语言服务器要靠它列出模块清单 —— 少了它补全里一个模块名都没有，
-详见 [Ansible 与 Jinja 模板](#ansible-与-jinja-模板)。
+`ansible-lint` 这一个命令链接出来。**`ansible` 命令还得单独装**，
+语言服务器要靠它列出模块清单 —— 少了它补全里一个模块名都没有，
+详见 [Ansible 与 Jinja 模板](#ansible-与-jinja-模板)。两个平台都用 uv 装：
+
+```bash
+uv tool install --python 3.13 --with-executables-from ansible-core ansible
+```
+
+`--with-executables-from` 不能省：`ansible`、`ansible-doc` 这些命令属于 ansible-core，
+只装 `ansible` 的话 uv 不会把它们链接到 `PATH` 上。
+
+其余的命令：
 
 ```bash
 # macOS
-brew install ripgrep fzf tree-sitter node lazygit
+brew install ripgrep fzf tree-sitter lazygit
 xcode-select --install                      # C 编译器
 
 # Debian / Ubuntu
 sudo apt install ripgrep fzf build-essential python3-venv python3-pip
 # lazygit 不在 apt 源里，从 github.com/jesseduffield/lazygit 的 release
 # 下对应架构的 tar.gz，解出来的 lazygit 放进 PATH 即可。
-# Node.js 用 nvm 装（apt 源里的版本通常过旧），装完 nvm 再 nvm install --lts：
-#   github.com/nvm-sh/nvm 的 README 里有安装命令
 # tree-sitter CLI 要求 >= 0.26.1，apt 源里的版本通常过旧，
 # 从 github.com/tree-sitter/tree-sitter 的 release 下二进制放进 PATH。
 # 官方明确说不要用 npm 装。
+
+# Node.js：两个平台都用 nvm 装，github.com/nvm-sh/nvm 的 README 里有安装命令
+nvm install --lts
 ```
 
 装完用 `tree-sitter --version` 等命令自查，或在 Neovim 里：
@@ -420,9 +430,9 @@ collection 的 `tests/integration/targets/*/tasks/` 也一并覆盖。
 :lua =vim.fn.exepath("ansible")                  " 不能是空字符串
 ```
 
-第三行空就装一个：`pipx install ansible`、`brew install ansible`
-或系统包管理器。上面说过，mason 装的 `ansible-lint` 不会把 `ansible`
-链接到 `PATH` 上，所以 `:Mason` 里看到 ansible-lint 是绿的**不代表**这一项也有了。
+第三行空就按[外部命令依赖](#外部命令依赖)里的命令用 uv 装一个。
+上面说过，mason 装的 `ansible-lint` 不会把 `ansible` 链接到 `PATH` 上，
+所以 `:Mason` 里看到 ansible-lint 是绿的**不代表**这一项也有了。
 
 ### 不要去打 `ansible.builtin.` 这个前缀
 
